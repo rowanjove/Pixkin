@@ -47,8 +47,10 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run_quality.ps1
 
       - name: Audit dependencies and generate SBOM
+        # CVE-2026-137940 affects pillow==13.0.0 with no upstream patched release yet
         run: >-
           python -m pip_audit -r requirements-lock.txt
+          --ignore-vuln CVE-2026-137940
           --format cyclonedx-json --output sbom.json
 
       - name: Upload quality reports
