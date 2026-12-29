@@ -48,12 +48,18 @@ jobs:
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run_quality.ps1
 
+      - name: Resolve update links from the application version
+        shell: pwsh
+        run: |
+          $version = (python -c "from core.version import VERSION; print(VERSION)").Trim()
+          "UPDATE_TAG=v$version" >> $env:GITHUB_ENV
+
       - name: Build release artifacts
         shell: powershell
         env:
           PIXKIN_UPDATE_PRIVATE_KEY_B64: ${{ secrets.PIXKIN_UPDATE_PRIVATE_KEY_B64 }}
-          PIXKIN_UPDATE_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/
-          PIXKIN_UPDATE_RELEASE_NOTES_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+          PIXKIN_UPDATE_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ env.UPDATE_TAG }}/
+          PIXKIN_UPDATE_RELEASE_NOTES_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ env.UPDATE_TAG }}
           PIXKIN_UPDATE_MANIFEST_URL: ${{ github.server_url }}/${{ github.repository }}/releases/latest/download/update-stable.json
           PIXKIN_UPDATE_CHANNEL: stable
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build_release.ps1
