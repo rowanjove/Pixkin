@@ -118,13 +118,16 @@ try {
     }
     # Pillow 13.0.0 has no patched wheel for CVE-2026-137940 yet.
     # The release omits ImageMath and its native extension. Verify both
-    # PyInstaller analyses before applying the same scoped exception as CI.
-    $Analyses = @(Get-ChildItem -Path (Join-Path $ProjectRoot "build") -Recurse -Filter "Analysis-00.toc")
-    if ($Analyses.Count -lt 2) { throw "Both frozen application analyses are required." }
-    foreach ($Analysis in $Analyses) {
-        if (Select-String -LiteralPath $Analysis.FullName -Pattern 'PIL[.\\/]+(_imagingmath|ImageMath)') {
-            throw "ImageMath present in frozen application. Block release."
-        }
+    # PyInstaller archives before applying the same scoped exception as CI.
+    foreach ($App in @("Pixkin", "Pixkin-Portable-$Version")) {
+        $Binary = if ($App -eq "Pixkin") { Join-Path $DistPath "Pixkin\Pixkin.exe" } else { Join-Path $DistPath "$App.exe" }
+        $Inventory = pyi-archive_viewer -r -b $Binary
+        Assert-LastExitCode "Inspect embedded Python packages"
+        if (-not ($Inventory -match 'PIL[.\\/]+Image$')) { throw "Incomplete Pillow inventory: $App" }
+        if ($Inventory -match 'PIL[.\\/]+(_imagingmath|ImageMath)') { throw "ImageMath in frozen archive: $App" }
+    }
+    if (Get-ChildItem -Path (Join-Path $DistPath "Pixkin") -Recurse -File -Filter "*imagingmath*") {
+        throw "ImageMath native module present in distribution"
     }
     py -3.11 -m pip_audit -r requirements-lock.txt --ignore-vuln CVE-2026-137940 `
         --format cyclonedx-json `
