@@ -116,7 +116,17 @@ try {
             (Join-Path $ProjectRoot "character-packs\$Name") `
             -Destination (Join-Path $ReleasePath $Name)
     }
-    py -3.11 -m pip_audit -r requirements-lock.txt `
+    # Pillow 13.0.0 has no patched wheel for CVE-2026-137940 yet.
+    # The release omits ImageMath and its native extension. Verify both
+    # PyInstaller analyses before applying the same scoped exception as CI.
+    $Analyses = @(Get-ChildItem -Path (Join-Path $ProjectRoot "build") -Recurse -Filter "Analysis-00.toc")
+    if ($Analyses.Count -lt 2) { throw "Both frozen application analyses are required." }
+    foreach ($Analysis in $Analyses) {
+        if (Select-String -LiteralPath $Analysis.FullName -Pattern 'PIL[.\\/]+(_imagingmath|ImageMath)') {
+            throw "ImageMath present in frozen application. Block release."
+        }
+    }
+    py -3.11 -m pip_audit -r requirements-lock.txt --ignore-vuln CVE-2026-137940 `
         --format cyclonedx-json `
         --output (Join-Path $ReleasePath "SBOM.cdx.json")
     Assert-LastExitCode "生成依赖审计与 SBOM"

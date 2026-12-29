@@ -24,7 +24,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["tkinter", "numpy", "pandas", "matplotlib"],
+    excludes=["PIL.ImageMath", "PIL._imagingmath", "tkinter", "numpy", "pandas", "matplotlib"],
     noarchive=False,
     optimize=1,
 )
